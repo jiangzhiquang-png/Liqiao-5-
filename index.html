@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>专属财富规划书 - 息享年年储蓄保3</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #5E2686; /* 立桥紫 */
+            --secondary-color: #D4AF37; /* 雅致金 */
+            --accent-color: #E74C3C; /* 朱红 */
+            --bg-color: #F5F7FA;
+            --card-bg: #FFFFFF;
+            --text-main: #333333;
+            --text-muted: #7F8C8D;
+            --success-bg: #E8F5E9;
+            --success-text: #2E7D32;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            /* 全局水印 */
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' version='1.1' width='250' height='200'><text x='20' y='100' fill='rgba(0,0,0,0.04)' font-size='18' transform='rotate(-30 50 100)'>江智全18602354338</text></svg>");
+            background-repeat: repeat;
+        }
+
+        .container { max-width: 800px; margin: 0 auto; padding: 20px; padding-bottom: 80px; }
+        
+        .module-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            padding: 24px;
+            margin-bottom: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .module-title {
+            font-size: 20px;
+            color: var(--primary-color);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            font-weight: bold;
+            padding-right: 140px; /* 桌面端给右上角浮标预留安全宽度，防止重叠 */
+        }
+        .module-title::before {
+            content: '';
+            display: inline-block;
+            width: 4px;
+            height: 20px;
+            background-color: var(--secondary-color);
+            margin-right: 10px;
+            border-radius: 2px;
+        }
+
+        /* ======= 专属多媒体浮标样式 ======= */
+        .media-badge {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(212, 175, 55, 0.15);
+            color: var(--primary-color);
+            border: 1px solid var(--secondary-color);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.3s ease;
+            z-index: 10;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+        .media-badge:hover {
+            background: var(--secondary-color);
+            color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(212, 175, 55, 0.4);
+        }
+        
+        /* 播放时的专属呼吸灯动画 */
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(212, 175, 55, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); }
+        }
+        .media-badge.playing {
+            background: var(--secondary-color);
+            color: #fff;
+            animation: pulse-ring 1.5s infinite;
+        }
+        /* ======= 浮标样式结束 ======= */
+
+        /* 1. 专属画像与方案 */
+        .profile-header { text-align: center; margin-bottom: 20px; }
+        .profile-tags { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 15px;}
+        .tag { background: #F3E5F5; color: var(--primary-color); padding: 5px 15px; border-radius: 20px; font-size: 14px; font-weight: bold;}
+        .plan-details { background: var(--bg-color); padding: 15px; border-radius: 8px; text-align: center; }
+        .plan-details span { font-size: 18px; color: var(--primary-color); font-weight: bold; }
+
+        /* 2. 投保优惠机制 */
+        .discount-card { background: var(--success-bg); border: 1px solid #C8E6C9; }
+        .discount-title { 
+            color: var(--success-text); 
+            font-weight: bold; 
+            font-size: 18px; 
+            margin-bottom: 15px; 
+            text-align: center; 
+            padding: 0 140px; /* 桌面端给浮标预留安全宽度，同时保持视觉居中 */
+        }
+        .equation-box {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #fff; padding: 15px; border-radius: 8px; font-weight: bold; text-align: center;
+            flex-wrap: nowrap;
+        }
+        .eq-item { flex: 1; min-width: 0; } 
+        .eq-item .num { font-size: 22px; color: var(--text-main); display: block; margin-top: 5px; word-break: break-word;}
+        .eq-item .num.highlight { color: var(--accent-color); font-size: 26px; }
+        .eq-operator { font-size: 24px; color: var(--text-muted); padding: 0 8px; }
+        .promo-note { text-align: center; color: var(--accent-color); font-size: 14px; margin-top: 15px; font-weight: bold;}
+
+        /* ======= 手机端深度防遮挡适配 ======= */
+        @media (max-width: 600px) {
+            /* 将浮标从右上角“绝对定位”改为“相对排版并靠右”，彻底解决重叠 */
+            .media-badge { 
+                position: relative; 
+                top: 0; 
+                right: 0; 
+                float: right; 
+                margin-bottom: 12px; 
+                margin-top: -5px;
+                padding: 4px 10px; 
+                font-size: 11px; 
+            }
+            /* 清除浮动：强迫标题自动换行到浮标的正下方 */
+            .module-title,
+            .discount-title {
+                clear: both;
+                padding-right: 0; /* 撤销桌面端的防重叠边距 */
+                padding-left: 0;
+            }
+            .discount-title {
+                text-align: left; /* 手机端左对齐，视觉更统一且防拥挤 */
+            }
+
+            /* 等式框手机端缩放 */
+            .equation-box { padding: 12px 5px; }
+            .eq-item span:first-child { font-size: 12px !important; }
+            .eq-item .num { font-size: 16px; margin-top: 2px;}
+            .eq-item .num.highlight { font-size: 18px; }
+            .eq-operator { font-size: 18px; padding: 0 3px; }
+        }
+
+        /* 3. 产品核心亮点 */
+        .highlights-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+        .highlight-item {
+            background: var(--bg-color); padding: 15px; border-radius: 8px;
+            border-left: 3px solid var(--secondary-color);
+        }
+        .highlight-item h4 { font-size: 16px; margin-bottom: 5px; color: var(--primary-color); }
+        .highlight-item p { font-size: 13px; color: var(--text-muted); }
+
+        /* 4. 适合人群画像 */
+        .audience-flex { display: flex; gap: 15px; flex-wrap: wrap; }
+        .audience-card {
+            flex: 1; min-width: 200px; background: #fff; border: 1px solid #E0E0E0;
+            padding: 20px; border-radius: 8px; text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+        }
+        .audience-card .icon { font-size: 32px; margin-bottom: 10px; }
+        .audience-card h4 { color: var(--primary-color); margin-bottom: 8px; }
+        .audience-card p { font-size: 13px; color: var(--text-muted); text-align: left;}
+
+        /* 5. 详细数据演示 */
+        .table-responsive { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 600px; font-size: 14px; }
+        th, td { padding: 12px; text-align: center; border-bottom: 1px solid #EEE; }
+        th { background-color: var(--primary-color); color: #fff; font-weight: 500; }
+        tr:hover { background-color: #F9F9F9; }
+        .td-highlight { color: var(--accent-color); font-weight: bold; }
+
+        /* 6. 财富增值时间轴 */
+        .timeline { position: relative; padding-left: 30px; margin-top: 20px; }
+        .timeline::before {
+            content: ''; position: absolute; left: 7px; top: 0; bottom: 0;
+            width: 2px; background-color: var(--secondary-color);
+        }
+        .timeline-item { position: relative; margin-bottom: 30px; }
+        .timeline-item::before {
+            content: ''; position: absolute; left: -29px; top: 4px;
+            width: 12px; height: 12px; border-radius: 50%;
+            background-color: #fff; border: 3px solid var(--secondary-color);
+        }
+        .tl-year { font-weight: bold; color: var(--primary-color); font-size: 16px; margin-bottom: 5px; }
+        .tl-desc { font-size: 14px; color: var(--text-muted); }
+        .tl-data { color: var(--accent-color); font-weight: bold; font-size: 16px; margin-top: 5px;}
+
+        /* 7. 收益增长曲线 */
+        .chart-container { width: 100%; height: 400px; }
+
+        /* 8. 增值服务与公司实力 */
+        .company-stats { display: flex; gap: 15px; flex-wrap: wrap; }
+        .stat-box { flex: 1; min-width: 150px; text-align: center; background: var(--bg-color); padding: 15px; border-radius: 8px;}
+        .stat-box .num { font-size: 24px; color: var(--primary-color); font-weight: bold; margin: 10px 0;}
+        .stat-box .desc { font-size: 13px; color: var(--text-muted); }
+
+        /* 全局悬浮按钮 */
+        .float-btn {
+            position: fixed; bottom: 30px; right: 20px; z-index: 999;
+            background-color: var(--accent-color); color: #fff;
+            padding: 15px 30px; border-radius: 30px;
+            font-size: 18px; font-weight: bold; text-decoration: none;
+            box-shadow: 0 4px 15px rgba(231, 76, 60, 0.4);
+            display: flex; align-items: center; gap: 8px;
+            transition: transform 0.3s ease;
+        }
+        .float-btn:hover { transform: translateY(-3px); }
+
+        .disclaimer { font-size: 12px; color: #999; text-align: justify; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="module-card">
+        <div class="profile-header">
+            <h2 style="color: var(--primary-color); margin-bottom: 10px;">储蓄保【仅限内部交流】</h2>
+            <p style="color: var(--text-muted);">为您量身定制的稳健财富增值与传承方案</p>
+        </div>
+        <div class="profile-tags">
+            <span class="tag">客户：VVIP 女士</span>
+            <span class="tag">年龄：36岁</span>
+            <span class="tag">特点：低风险稳健增值 / 锁定长期收益</span>
+        </div>
+        <div class="plan-details" style="margin-top: 20px;">
+            <p>名义总保费：<span>USD 50,000</span> &nbsp;|&nbsp; 缴费期：<span>一次性趸交</span> &nbsp;|&nbsp; 保障期：<span>20年</span></p>
+        </div>
+    </div>
+
+    <div class="module-card discount-card">
+        <audio id="audio-promo" src="https://lq-1421663010.cos.ap-chongqing.myqcloud.com/%E7%AB%8B%E6%A1%A51.m4a" preload="none"></audio>
+        <a href="javascript:void(0);" class="media-badge" data-default-text="▶️ 听懂优惠逻辑" onclick="toggleAudio('audio-promo', this)">
+            ▶️ 听优惠逻辑
+        </a>
+
+        <div class="discount-title">🎉 专属限时承保优惠方案 (内部专享)</div>
+        <div class="equation-box">
+            <div class="eq-item">
+                <span style="font-size:14px; color:#666;">原保费</span>
+                <span class="num">$50,000</span>
+            </div>
+            <div class="eq-operator">-</div>
+            <div class="eq-item">
+                <span style="font-size:14px; color:#666;">限时折扣 (5%)</span>
+                <span class="num" style="color: #E67E22;">$2,500</span>
+            </div>
+            <div class="eq-operator">=</div>
+            <div class="eq-item">
+                <span style="font-size:14px; color:#666;">实际存入</span>
+                <span class="num highlight">$47,500</span>
+            </div>
+        </div>
+        <p class="promo-note">💡 双重红利叠加：首5年保底派发收益由原2%翻倍提升至 4%！</p>
+    </div>
+
+    <div class="module-card">
+        <h3 class="module-title">产品核心硬核优势</h3>
+        <div class="highlights-grid">
+            <div class="highlight-item">
+                <h4>🔒 绝对保证超高收益</h4>
+                <p>限时优惠下，首5年每年提供高达4%的绝对保证现金收益，无惧市场波动。</p>
+            </div>
+            <div class="highlight-item">
+                <h4>🚀 第2年极速保底回本</h4>
+                <p>折扣后实际投入47,500美元，第2年绝对保证价值即达48,100美元，极速锁定本金安全。</p>
+            </div>
+            <div class="highlight-item">
+                <h4>💵 现金流高度灵活</h4>
+                <p>每年派发可支取现金，随用随取，或留存保司按年利率约4.25%积存生息。</p>
+            </div>
+            <div class="highlight-item">
+                <h4>📈 长线复利稳健增值</h4>
+                <p>保证现价叠加非保证终期红利，20年期满预期总回报高达投入的2.6倍以上。</p>
+            </div>
+            <div class="highlight-item">
+                <h4>🏥 免体检便捷投保</h4>
+                <p>投保流程极简，无需健康申报，助您轻松开启财富规划。</p>
+            </div>
+            <div class="highlight-item">
+                <h4>🛡️ 财富定向无缝传承</h4>
+                <p>包含人身保障，身故赔偿为已交保费102%或现价较高者，爱与财富稳妥延续。</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="module-card">
+        <h3 class="module-title">核心适用场景</h3>
+        <div class="audience-flex">
+            <div class="audience-card">
+                <div class="icon">💼</div>
+                <h4>中产/高净值家庭</h4>
+                <p>面对降息周期与投资市场不确定性，急需资产安全避风港，利用保单刚性兑付锁定长期稳健收益边界。</p>
+            </div>
+            <div class="audience-card">
+                <div class="icon">🎓</div>
+                <h4>教育/养老刚性规划</h4>
+                <p>需要高度确定性的现金流预期。通过极速回本和每年现金派发，实现资金的专款专用与流动性兼顾。</p>
+            </div>
+            <div class="audience-card">
+                <div class="icon">🏦</div>
+                <h4>家业守卫与财富传承</h4>
+                <p>规避繁琐的法定继承程序，通过人寿保障功能和指定受益人，实现资产隔离与跨代定向精准传承。</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="module-card">
+        <audio id="audio-data" src="https://lq-1421663010.cos.ap-chongqing.myqcloud.com/%E7%AB%8B%E6%A1%A52.m4a" preload="none"></audio>
+        <a href="javascript:void(0);" class="media-badge" data-default-text="▶️ 语音拆解收益" onclick="toggleAudio('audio-data', this)">
+            ▶️ 听语音讲收益
+        </a>
+
+        <h3 class="module-title">账户价值数据表（可左右滑动）</h3>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>保单年度</th>
+                        <th>年龄</th>
+                        <th>实际总投入</th>
+                        <th>绝对保证退保总额<br><span style="font-size:11px;font-weight:normal">(现价+已派发保证现金)</span></th>
+                        <th>非保证红利总额<br><span style="font-size:11px;font-weight:normal">(分红+终期)</span></th>
+                        <th>预期总退保价值</th>
+                        <th>预期总回报率</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>第 1 年</td>
+                        <td>37 岁</td>
+                        <td>$47,500</td>
+                        <td>$45,250</td>
+                        <td>$0</td>
+                        <td>$45,250</td>
+                        <td>95%</td>
+                    </tr>
+                    <tr>
+                        <td>第 2 年</td>
+                        <td>38 岁</td>
+                        <td>$47,500</td>
+                        <td class="td-highlight">$48,100</td>
+                        <td>$85</td>
+                        <td class="td-highlight">$48,185</td>
+                        <td class="td-highlight">101% (回本)</td>
+                    </tr>
+                    <tr>
+                        <td>第 5 年</td>
+                        <td>41 岁</td>
+                        <td>$47,500</td>
+                        <td>$57,250</td>
+                        <td>$887</td>
+                        <td>$58,137</td>
+                        <td>122%</td>
+                    </tr>
+                    <tr>
+                        <td>第 10 年</td>
+                        <td>46 岁</td>
+                        <td>$47,500</td>
+                        <td>$62,953</td>
+                        <td>$11,793</td>
+                        <td>$74,746</td>
+                        <td>157%</td>
+                    </tr>
+                    <tr>
+                        <td>第 15 年</td>
+                        <td>51 岁</td>
+                        <td>$47,500</td>
+                        <td>$69,000</td>
+                        <td>$25,534</td>
+                        <td>$94,534</td>
+                        <td>199%</td>
+                    </tr>
+                    <tr>
+                        <td>第 20 年</td>
+                        <td>56 岁</td>
+                        <td>$47,500</td>
+                        <td>$75,000</td>
+                        <td>$49,085</td>
+                        <td class="td-highlight">$124,085</td>
+                        <td class="td-highlight">261%</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="disclaimer">* 单位：美元。假设客户未提取任何现金派发及红利，存于保司按现时非保证利率4.25%积存。实际派发分红取决于公司投资表现等因素。</p>
+    </div>
+
+    <div class="module-card">
+        <audio id="audio-timeline" src="https://lq-1421663010.cos.ap-chongqing.myqcloud.com/%E7%AB%8B%E6%A1%A53.m4a" preload="none"></audio>
+        <a href="javascript:void(0);" class="media-badge" data-default-text="▶️ 关键节点讲解" onclick="toggleAudio('audio-timeline', this)">
+            ▶️ 关键节点讲解
+        </a>
+
+        <h3 class="module-title">财富增值关键里程碑</h3>
+        <div class="timeline">
+            <div class="timeline-item">
+                <div class="tl-year">第 2 年 (38岁) —— 极速保底回本期</div>
+                <div class="tl-desc">得益于限时5%保费折扣及首5年翻倍派发优惠，次年“绝对保证退保总价值”即达48,100美元，已超越实际投入的47,500美元。</div>
+                <div class="tl-data">锁定本金，毫无压力。</div>
+            </div>
+            <div class="timeline-item">
+                <div class="tl-year">第 5 年 (41岁) —— 高息保证期满</div>
+                <div class="tl-desc">尊享首5年保费4%的翻倍保证派发期满，累计“绝对保证退保总价值”已高达57,250美元，远超实际投入。</div>
+                <div class="tl-data">预期总退保价值达 $58,137，回报率达 122%。</div>
+            </div>
+            <div class="timeline-item">
+                <div class="tl-year">第 10 年 (46岁) —— 稳健增值期</div>
+                <div class="tl-desc">保单通过复利效应不断滚存，预期总退保价值将达到约7.47万美元。</div>
+                <div class="tl-data">预期净赚利润超过 2.7 万美元。</div>
+            </div>
+            <div class="timeline-item">
+                <div class="tl-year">第 20 年 (56岁) —— 期满丰收期</div>
+                <div class="tl-desc">保单满期，连同保证现金、终期红利等，预期最高可一次性获取超12.4万美元的财富储备。</div>
+                <div class="tl-data">总回报高达实际投入的 2.61 倍！</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="module-card">
+        <h3 class="module-title">全周期预期收益增长曲线</h3>
+        <div id="chart" class="chart-container"></div>
+        <p class="disclaimer" style="text-align: center;">注：横轴为保单年度(被保人年龄)，红虚线为实际支付总保费($47,500)</p>
+    </div>
+
+    <div class="module-card">
+        <h3 class="module-title">公司官网公开数据</h3>
+        <div class="company-stats">
+            <div class="stat-box">
+                <div class="num">305%</div>
+                <div class="desc">2024年度新造业务保费强势增长，市场认可度极高</div>
+            </div>
+            <div class="stat-box">
+                <div class="num">100%</div>
+                <div class="desc">自2019年至2024年，所有分红产品分红实现率全达标</div>
+            </div>
+            <div class="stat-box">
+                <div class="num">>200%</div>
+                <div class="desc">资本比率远超法定监管要求，AM Best国际评级良好(B+)</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<a href="18602354338" target="_blank" class="float-btn">
+    👆 交流18602354338
+</a>
+
+<script>
+    // ======= 音频控制 JS 逻辑 =======
+    function toggleAudio(audioId, btnElement) {
+        var audio = document.getElementById(audioId);
+        // 获取预先设定的默认文字（通过 data-default-text 属性读取）
+        var defaultText = btnElement.getAttribute('data-default-text');
+        
+        if (audio.paused) {
+            // 第一步：暂停页面上所有正在播放的其他音频（实现互斥播放）
+            var allAudios = document.getElementsByTagName('audio');
+            var allBadges = document.querySelectorAll('.media-badge');
+            for(var i = 0; i < allAudios.length; i++) {
+                allAudios[i].pause();
+            }
+            // 第二步：将所有按钮样式还原，文字复位
+            for(var j = 0; j < allBadges.length; j++) {
+                allBadges[j].classList.remove('playing');
+                var resetText = allBadges[j].getAttribute('data-default-text');
+                if(resetText) {
+                    allBadges[j].innerHTML = resetText;
+                }
+            }
+
+            // 第三步：播放当前音频，并变成播放中状态
+            audio.play();
+            btnElement.innerHTML = '⏸️ 正在播放...';
+            btnElement.classList.add('playing');
+        } else {
+            // 如果点自己，则暂停当前音频，并复位文字
+            audio.pause();
+            btnElement.innerHTML = defaultText;
+            btnElement.classList.remove('playing');
+        }
+
+        // 第四步：监听音频播放结束，自动复原按钮状态
+        audio.onended = function() {
+            btnElement.innerHTML = defaultText;
+            btnElement.classList.remove('playing');
+        };
+    }
+    // ================================
+
+    document.addEventListener("DOMContentLoaded", function() {
+        var myChart = echarts.init(document.getElementById('chart'));
+
+        var xData = [];
+        for(let i = 1; i <= 20; i++) {
+            xData.push('第' + i + '年\n(' + (36 + i) + '岁)');
+        }
+
+        var guarData = [
+            45250, 48100, 51400, 54300, 57250, 58384, 59521, 60662, 61806, 62953,
+            64104, 65259, 66417, 67579, 69000, 70127, 71257, 72390, 73526, 75000
+        ];
+
+        var totalData = [
+            45250, 48185, 51659, 54825, 58137, 62734, 65547, 68472, 71512, 74746,
+            78383, 82158, 86073, 90136, 94534, 99773, 105213, 110861, 116726, 124085
+        ];
+
+        var option = {
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: { type: 'cross' },
+                valueFormatter: (value) => '$' + value.toLocaleString()
+            },
+            legend: {
+                data: ['绝对保证总价值', '预期总退保价值'],
+                bottom: 0
+            },
+            grid: {
+                left: '3%', right: '4%', bottom: '10%', top: '5%', containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                boundaryGap: false,
+                data: xData,
+                axisLabel: { fontSize: 10, interval: 2 }
+            },
+            yAxis: {
+                type: 'value',
+                axisLabel: { formatter: '${value}' },
+                min: 40000
+            },
+            series: [
+                {
+                    name: '绝对保证总价值',
+                    type: 'line',
+                    smooth: true,
+                    itemStyle: { color: '#D4AF37' },
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: 'rgba(212, 175, 55, 0.5)' },
+                            { offset: 1, color: 'rgba(212, 175, 55, 0.1)' }
+                        ])
+                    },
+                    data: guarData
+                },
+                {
+                    name: '预期总退保价值',
+                    type: 'line',
+                    smooth: true,
+                    itemStyle: { color: '#5E2686' },
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: 'rgba(94, 38, 134, 0.5)' },
+                            { offset: 1, color: 'rgba(94, 38, 134, 0.1)' }
+                        ])
+                    },
+                    data: totalData,
+                    markLine: {
+                        symbol: ['none', 'none'],
+                        label: { formatter: '实际已交保费\n$47,500', position: 'insideStartTop', color: '#E74C3C' },
+                        lineStyle: { color: '#E74C3C', type: 'dashed', width: 2 },
+                        data: [{ yAxis: 47500 }]
+                    }
+                }
+            ]
+        };
+        myChart.setOption(option);
+        window.addEventListener('resize', function() { myChart.resize(); });
+    });
+</script>
+
+</body>
+</html>
